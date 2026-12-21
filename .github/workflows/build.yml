@@ -1,0 +1,38 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descomprimir proyecto
+        run: |
+          ZIP=$(ls *.zip | head -1)
+          unzip -o "$ZIP" -d .
+
+      - name: Quitar firma de debug inexistente
+        run: |
+          sed -i '/signingConfig = signingConfigs.getByName("debugConfig")/d' app/build.gradle.kts
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Aceptar licencias del SDK
+        run: yes | sdkmanager --licenses > /dev/null || true
+
+      - name: Compilar APK de debug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kazu-solo-debug
+          path: app/build/outputs/apk/debug/*.apk
